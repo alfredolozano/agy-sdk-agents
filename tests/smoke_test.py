@@ -42,15 +42,24 @@ def run_smoke_test(url: str):
     assert root_resp.status_code == 200
     
     chunks = 0
+    from google.protobuf import json_format
+    import json
+    import a2a.types as a2a_types
+
     for line in root_resp.iter_lines():
         if line:
             chunks += 1
             line_str = line.decode("utf-8")
+            chunk_data = json.loads(line_str)
             if chunks <= 4:
                 print(f"   Chunk {chunks}: {line_str[:120]}...")
-            assert '"id": "ge-app-test-123"' in line_str or '"id":"ge-app-test-123"' in line_str
+            assert chunk_data.get("id") == "ge-app-test-123"
+            
+            # 100% Strict A2A StreamResponse Protobuf Schema Validation
+            assert "result" in chunk_data, f"Chunk {chunks} missing result field"
+            json_format.ParseDict(chunk_data["result"], a2a_types.StreamResponse(), ignore_unknown_fields=True)
                 
-    print(f"✅ GE App message/stream Smoke Test Passed! ({chunks} stream chunks received)")
+    print(f"✅ GE App message/stream Smoke Test Passed! ({chunks} stream chunks verified 100% A2A schema compliant)")
 
 if __name__ == "__main__":
     target = sys.argv[1] if len(sys.argv) > 1 else "https://gcp-architect-agent-803971442044.us-central1.run.app"

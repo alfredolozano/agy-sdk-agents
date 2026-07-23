@@ -42,8 +42,13 @@ class AgyAgentToA2AExecutor:
                 "id": req_id,
                 "result": {
                     "kind": "status-update",
-                    "status": "working",
-                    "statusMessage": "Agent initialized and analyzing request..."
+                    "statusUpdate": {
+                        "taskId": task_id,
+                        "contextId": task_id,
+                        "status": {
+                            "state": "working"
+                        }
+                    }
                 }
             }
         else:
@@ -65,9 +70,17 @@ class AgyAgentToA2AExecutor:
                         "jsonrpc": "2.0",
                         "id": req_id,
                         "result": {
-                            "kind": "status-update",
-                            "status": "working",
-                            "statusMessage": item["content"]
+                            "kind": "message",
+                            "message": {
+                                "messageId": str(uuid.uuid4()),
+                                "role": "agent",
+                                "parts": [
+                                    {
+                                        "kind": "text",
+                                        "text": item["content"]
+                                    }
+                                ]
+                            }
                         }
                     }
                 else:
@@ -87,14 +100,16 @@ class AgyAgentToA2AExecutor:
                         "id": req_id,
                         "result": {
                             "kind": "message",
-                            "messageId": str(uuid.uuid4()),
-                            "role": "agent",
-                            "parts": [
-                                {
-                                    "kind": "text",
-                                    "text": item["content"]
-                                }
-                            ]
+                            "message": {
+                                "messageId": str(uuid.uuid4()),
+                                "role": "agent",
+                                "parts": [
+                                    {
+                                        "kind": "text",
+                                        "text": item["content"]
+                                    }
+                                ]
+                            }
                         }
                     }
                 else:
@@ -116,17 +131,19 @@ class AgyAgentToA2AExecutor:
                         "id": req_id,
                         "result": {
                             "kind": "message",
-                            "messageId": str(uuid.uuid4()),
-                            "role": "agent",
-                            "parts": [
-                                {
-                                    "kind": "data",
-                                    "data": item["payload"],
-                                    "metadata": {
-                                        "mimeType": "application/a2ui+json"
+                            "message": {
+                                "messageId": str(uuid.uuid4()),
+                                "role": "agent",
+                                "parts": [
+                                    {
+                                        "kind": "data",
+                                        "data": item["payload"],
+                                        "metadata": {
+                                            "mimeType": "application/a2ui+json"
+                                        }
                                     }
-                                }
-                            ]
+                                ]
+                            }
                         }
                     }
                 else:
@@ -153,8 +170,13 @@ class AgyAgentToA2AExecutor:
                 "id": req_id,
                 "result": {
                     "kind": "status-update",
-                    "status": "completed",
-                    "statusMessage": "GCP Architecture Recommendation complete."
+                    "statusUpdate": {
+                        "taskId": task_id,
+                        "contextId": task_id,
+                        "status": {
+                            "state": "completed"
+                        }
+                    }
                 }
             }
         else:

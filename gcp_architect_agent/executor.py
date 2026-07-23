@@ -120,9 +120,11 @@ class AgyAgentToA2AExecutor:
                             "role": "agent",
                             "parts": [
                                 {
-                                    "kind": "extension",
-                                    "uri": "https://a2ui.org/a2a-extension/a2ui/v0.8",
-                                    "data": item["payload"]
+                                    "kind": "data",
+                                    "data": item["payload"],
+                                    "metadata": {
+                                        "mimeType": "application/a2ui+json"
+                                    }
                                 }
                             ]
                         }

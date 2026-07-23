@@ -16,7 +16,13 @@ class AgyAgentToA2AExecutor:
         self.agent = agent
         self.tasks: Dict[str, Dict[str, Any]] = {}
 
-    async def execute_task_stream(self, task_id: Optional[str], user_prompt: str) -> AsyncGenerator[str, None]:
+    async def execute_task_stream(
+        self, 
+        task_id: Optional[str], 
+        user_prompt: str,
+        req_id: Optional[str] = None,
+        req_method: str = "tasks/send"
+    ) -> AsyncGenerator[str, None]:
         """Streams A2A formatted event chunks (NDJSON / SSE style) to caller."""
         if not task_id:
             task_id = str(uuid.uuid4())
@@ -27,67 +33,137 @@ class AgyAgentToA2AExecutor:
             "prompt": user_prompt
         }
 
-        # Yield Initial Task Created Status
-        task_update = {
-            "jsonrpc": "2.0",
-            "method": "tasks/update",
-            "params": {
-                "id": task_id,
-                "status": "WORKING",
-                "statusMessage": "Agent initialized and analyzing request..."
+        is_message_stream = (req_method == "message/stream") or (req_id is not None and not task_id)
+
+        # Yield Initial Task Created / Working Status
+        if is_message_stream:
+            init_evt = {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": {
+                    "kind": "status-update",
+                    "status": "working",
+                    "statusMessage": "Agent initialized and analyzing request..."
+                }
             }
-        }
-        yield json.dumps(task_update) + "\n"
+        else:
+            init_evt = {
+                "jsonrpc": "2.0",
+                "method": "tasks/update",
+                "params": {
+                    "id": task_id,
+                    "status": "WORKING",
+                    "statusMessage": "Agent initialized and analyzing request..."
+                }
+            }
+        yield json.dumps(init_evt) + "\n"
 
         async for item in self.agent.process_turn(user_prompt):
             if item["type"] == "thought":
-                evt = {
-                    "jsonrpc": "2.0",
-                    "method": "tasks/update",
-                    "params": {
-                        "id": task_id,
-                        "status": "WORKING",
-                        "thought": item["content"]
+                if is_message_stream:
+                    evt = {
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "result": {
+                            "kind": "status-update",
+                            "status": "working",
+                            "statusMessage": item["content"]
+                        }
                     }
-                }
+                else:
+                    evt = {
+                        "jsonrpc": "2.0",
+                        "method": "tasks/update",
+                        "params": {
+                            "id": task_id,
+                            "status": "WORKING",
+                            "thought": item["content"]
+                        }
+                    }
             elif item["type"] == "text":
-                evt = {
-                    "jsonrpc": "2.0",
-                    "method": "tasks/update",
-                    "params": {
-                        "id": task_id,
-                        "status": "WORKING",
-                        "output": {
-                            "text": item["content"]
+                if is_message_stream:
+                    evt = {
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "result": {
+                            "kind": "message",
+                            "messageId": str(uuid.uuid4()),
+                            "role": "agent",
+                            "parts": [
+                                {
+                                    "kind": "text",
+                                    "text": item["content"]
+                                }
+                            ]
                         }
                     }
-                }
+                else:
+                    evt = {
+                        "jsonrpc": "2.0",
+                        "method": "tasks/update",
+                        "params": {
+                            "id": task_id,
+                            "status": "WORKING",
+                            "output": {
+                                "text": item["content"]
+                            }
+                        }
+                    }
             elif item["type"] == "a2ui":
-                evt = {
-                    "jsonrpc": "2.0",
-                    "method": "tasks/update",
-                    "params": {
-                        "id": task_id,
-                        "status": "WORKING",
-                        "output": {
-                            "a2ui": item["payload"]
+                if is_message_stream:
+                    evt = {
+                        "jsonrpc": "2.0",
+                        "id": req_id,
+                        "result": {
+                            "kind": "message",
+                            "messageId": str(uuid.uuid4()),
+                            "role": "agent",
+                            "parts": [
+                                {
+                                    "kind": "extension",
+                                    "uri": "https://a2ui.org/a2a-extension/a2ui/v0.8",
+                                    "data": item["payload"]
+                                }
+                            ]
                         }
                     }
-                }
+                else:
+                    evt = {
+                        "jsonrpc": "2.0",
+                        "method": "tasks/update",
+                        "params": {
+                            "id": task_id,
+                            "status": "WORKING",
+                            "output": {
+                                "a2ui": item["payload"]
+                            }
+                        }
+                    }
             else:
                 continue
 
             yield json.dumps(evt) + "\n"
 
         # Final Completed Status
-        final_update = {
-            "jsonrpc": "2.0",
-            "method": "tasks/update",
-            "params": {
-                "id": task_id,
-                "status": "COMPLETED",
-                "statusMessage": "GCP Architecture Recommendation complete."
+        if is_message_stream:
+            final_update = {
+                "jsonrpc": "2.0",
+                "id": req_id,
+                "result": {
+                    "kind": "status-update",
+                    "status": "completed",
+                    "statusMessage": "GCP Architecture Recommendation complete."
+                }
             }
-        }
+        else:
+            final_update = {
+                "jsonrpc": "2.0",
+                "method": "tasks/update",
+                "params": {
+                    "id": task_id,
+                    "status": "COMPLETED",
+                    "statusMessage": "GCP Architecture Recommendation complete."
+                }
+            }
         yield json.dumps(final_update) + "\n"
         self.tasks[task_id]["status"] = "COMPLETED"

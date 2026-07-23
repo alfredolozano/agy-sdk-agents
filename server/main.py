@@ -104,6 +104,9 @@ async def handle_a2a_task(request: Request, task_id: Optional[str] = None):
         body = await request.json()
         logger.info(f"Received A2A payload: {body}")
         
+        req_id = body.get("id")
+        req_method = body.get("method", "tasks/send")
+        
         # Extract prompt from A2A JSON-RPC or direct payload
         params = body.get("params", {})
         message = params.get("message", {})
@@ -112,7 +115,7 @@ async def handle_a2a_task(request: Request, task_id: Optional[str] = None):
         user_prompt = ""
         for part in text_parts:
             if isinstance(part, dict) and "text" in part:
-                user_prompt += part["text"] + " "
+                user_prompt += part.get("text", "") + " "
             elif isinstance(part, str):
                 user_prompt += part + " "
                 
@@ -120,7 +123,12 @@ async def handle_a2a_task(request: Request, task_id: Optional[str] = None):
             user_prompt = body.get("prompt", "Design a resilient multi-region RAG pipeline on GCP.")
 
         return StreamingResponse(
-            executor.execute_task_stream(task_id, user_prompt.strip()),
+            executor.execute_task_stream(
+                task_id=task_id, 
+                user_prompt=user_prompt.strip(),
+                req_id=req_id,
+                req_method=req_method
+            ),
             media_type="application/x-ndjson"
         )
     except Exception as e:

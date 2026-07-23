@@ -19,22 +19,25 @@ def run_smoke_test(url: str):
     print(f"   Agent Name: {card.get('name')}")
     print(f"   Capabilities Extensions: {card.get('capabilities', {}).get('extensions')}")
     
-    # 3. POST / Smoke Test (Gemini Enterprise A2A Endpoint)
-    payload = {
+    # 3. POST / Smoke Test (Gemini Enterprise A2A Endpoint - message/stream)
+    ge_payload = {
+        "id": "ge-app-test-123",
         "jsonrpc": "2.0",
-        "id": "smoke-test-1",
-        "method": "tasks/send",
+        "method": "message/stream",
         "params": {
+            "configuration": {"acceptedOutputModes": [], "blocking": True},
             "message": {
-                "parts": [
-                    {"text": "Design a serverless microservices architecture for e-commerce."}
-                ]
-            }
+                "kind": "message",
+                "messageId": "msg-123",
+                "parts": [{"kind": "text", "metadata": {"is_user_input": True}, "text": "Design a serverless microservices architecture for e-commerce."}],
+                "role": "user"
+            },
+            "metadata": {}
         }
     }
     
-    print("3. Testing POST / (A2A Gemini Enterprise Endpoint)...")
-    root_resp = requests.post(f"{url}/", json=payload, stream=True)
+    print("3. Testing POST / with GE App payload (method: message/stream)...")
+    root_resp = requests.post(f"{url}/", json=ge_payload, stream=True)
     print(f"   POST / -> Status {root_resp.status_code}, Content-Type: {root_resp.headers.get('content-type')}")
     assert root_resp.status_code == 200
     
@@ -42,10 +45,12 @@ def run_smoke_test(url: str):
     for line in root_resp.iter_lines():
         if line:
             chunks += 1
-            if chunks <= 3:
-                print(f"   Chunk {chunks}: {line.decode('utf-8')[:100]}...")
+            line_str = line.decode("utf-8")
+            if chunks <= 4:
+                print(f"   Chunk {chunks}: {line_str[:120]}...")
+            assert '"id": "ge-app-test-123"' in line_str or '"id":"ge-app-test-123"' in line_str
                 
-    print(f"✅ Smoke Test Passed! ({chunks} stream chunks received)")
+    print(f"✅ GE App message/stream Smoke Test Passed! ({chunks} stream chunks received)")
 
 if __name__ == "__main__":
     target = sys.argv[1] if len(sys.argv) > 1 else "https://gcp-architect-agent-803971442044.us-central1.run.app"

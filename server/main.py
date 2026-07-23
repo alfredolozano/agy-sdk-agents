@@ -44,6 +44,8 @@ async def health_check():
 async def get_agent_card(request: Request):
     """Returns the A2A Agent Card metadata for Gemini Enterprise discovery."""
     base_url = str(request.base_url).rstrip("/")
+    if base_url.startswith("http://"):
+        base_url = "https://" + base_url[7:]
     
     agent_card = {
         "protocolVersion": "0.3",

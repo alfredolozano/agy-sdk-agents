@@ -59,13 +59,11 @@ def main():
     print("✅ Agent Card fetched successfully:")
     print(json.dumps(agent_card, indent=2))
 
-    # Step 4: Register Agent with Gemini Enterprise
-    print(f"=== Registering A2A Agent with Gemini Enterprise App: {GE_APP_ID} ===")
+    # Step 4: Register or Update Agent with Gemini Enterprise
+    print(f"=== Registering/Updating A2A Agent with Gemini Enterprise App: {GE_APP_ID} ===")
     
-    # Get gcloud access token
     token = run_cmd("gcloud auth print-access-token")
-    
-    reg_url = (
+    base_url = (
         f"https://discoveryengine.googleapis.com/v1alpha/"
         f"projects/803971442044/locations/global/collections/default_collection/"
         f"engines/{GE_APP_ID}/assistants/default_assistant/agents"
@@ -77,6 +75,16 @@ def main():
         "Content-Type": "application/json"
     }
     
+    # Check if agent already exists
+    list_resp = requests.get(base_url, headers=headers)
+    existing_agent_name = None
+    if list_resp.status_code == 200:
+        agents = list_resp.json().get("agents", [])
+        for ag in agents:
+            if ag.get("displayName") == agent_card["name"]:
+                existing_agent_name = ag.get("name")
+                break
+                
     payload = {
         "displayName": agent_card["name"],
         "description": agent_card["description"],
@@ -86,14 +94,19 @@ def main():
         }
     }
     
-    print(f"--> Sending registration request to Discovery Engine...")
-    reg_resp = requests.post(reg_url, headers=headers, json=payload)
+    if existing_agent_name:
+        print(f"--> Found existing agent: {existing_agent_name}. Updating in-place via PATCH...")
+        patch_url = f"https://discoveryengine.googleapis.com/v1alpha/{existing_agent_name}?updateMask=a2aAgentDefinition,description,displayName"
+        reg_resp = requests.patch(patch_url, headers=headers, json=payload)
+    else:
+        print(f"--> Creating new agent in Discovery Engine via POST...")
+        reg_resp = requests.post(base_url, headers=headers, json=payload)
     
     print(f"Registration HTTP Status: {reg_resp.status_code}")
     print(f"Response Body: {reg_resp.text}")
     
     if reg_resp.status_code in [200, 201]:
-        print("🎉 SUCCESS! GCP Solutions Architect Agent successfully registered with Gemini Enterprise App!")
+        print("🎉 SUCCESS! GCP Solutions Architect Agent successfully updated/registered in Gemini Enterprise App!")
     else:
         print(f"⚠️ Registration API returned {reg_resp.status_code}.")
 

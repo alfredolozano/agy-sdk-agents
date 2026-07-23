@@ -60,7 +60,16 @@ async def get_agent_card(request: Request):
         "capabilities": {
             "streaming": True,
             "a2ui": True,
-            "artifacts": True
+            "artifacts": True,
+            "extensions": [
+                {
+                    "uri": "https://a2ui.org/a2a-extension/a2ui/v0.8",
+                    "description": "Provides agent driven UI using the A2UI JSON format.",
+                    "params": {
+                        "acceptsInlineCatalogs": True
+                    }
+                }
+            ]
         },
         "skills": [
             {
@@ -86,6 +95,7 @@ async def get_agent_card(request: Request):
     return JSONResponse(content=agent_card)
 
 
+@app.post("/")
 @app.post("/tasks")
 @app.post("/tasks/{task_id}/stream")
 async def handle_a2a_task(request: Request, task_id: Optional[str] = None):

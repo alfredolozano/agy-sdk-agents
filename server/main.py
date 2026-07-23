@@ -66,17 +66,20 @@ async def get_agent_card(request: Request):
             {
                 "id": "gcp-architecture-design",
                 "name": "GCP Architecture Design",
-                "description": "Generates multi-region, serverless, and enterprise RAG reference architectures with Mermaid diagrams."
+                "description": "Generates multi-region, serverless, and enterprise RAG reference architectures with Mermaid diagrams.",
+                "tags": ["gcp", "architecture", "design"]
             },
             {
                 "id": "developer-knowledge-mcp",
                 "name": "Developer Knowledge Base",
-                "description": "Grounded search in official GCP Architecture Framework, limits, SLAs, and security best practices."
+                "description": "Grounded search in official GCP Architecture Framework, limits, SLAs, and security best practices.",
+                "tags": ["mcp", "docs", "knowledge"]
             },
             {
                 "id": "terraform-iac-generation",
                 "name": "Terraform IaC Generation",
-                "description": "Generates production-grade Terraform HCL stacks for Cloud Run, GKE, Cloud Spanner, and Vertex AI."
+                "description": "Generates production-grade Terraform HCL stacks for Cloud Run, GKE, Cloud Spanner, and Vertex AI.",
+                "tags": ["terraform", "iac", "gcp"]
             }
         ]
     }

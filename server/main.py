@@ -54,6 +54,9 @@ async def get_agent_card(request: Request):
         "url": base_url,
         "iconUrl": "https://upload.wikimedia.org/wikipedia/commons/5/51/Google_Cloud_logo.svg",
         "version": "1.0.0",
+        "defaultInputModes": ["text", "text/plain"],
+        "defaultOutputModes": ["text", "text/plain"],
+        "preferredTransport": "JSONRPC",
         "capabilities": {
             "streaming": True,
             "a2ui": True,

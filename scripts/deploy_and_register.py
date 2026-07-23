@@ -67,8 +67,8 @@ def main():
     
     reg_url = (
         f"https://discoveryengine.googleapis.com/v1alpha/"
-        f"projects/{PROJECT_ID}/locations/global/collections/default_collection/"
-        f"engines/{GE_APP_ID}/a2aAgents"
+        f"projects/803971442044/locations/global/collections/default_collection/"
+        f"engines/{GE_APP_ID}/assistants/default_assistant/agents"
     )
     
     headers = {
@@ -79,7 +79,11 @@ def main():
     
     payload = {
         "displayName": agent_card["name"],
-        "agentCard": agent_card
+        "description": agent_card["description"],
+        "state": "ENABLED",
+        "a2aAgentDefinition": {
+            "jsonAgentCard": json.dumps(agent_card)
+        }
     }
     
     print(f"--> Sending registration request to Discovery Engine...")
@@ -91,19 +95,8 @@ def main():
     if reg_resp.status_code in [200, 201]:
         print("🎉 SUCCESS! GCP Solutions Architect Agent successfully registered with Gemini Enterprise App!")
     else:
-        print(f"⚠️ Registration API returned {reg_resp.status_code}. Checking alternative registration payload format...")
-        # Try direct agent registration payload structure
-        direct_payload = {
-            "name": agent_card["name"],
-            "description": agent_card["description"],
-            "url": agent_card["url"],
-            "iconUrl": agent_card["iconUrl"],
-            "protocolVersion": agent_card["protocolVersion"],
-            "capabilities": agent_card["capabilities"],
-            "skills": agent_card["skills"]
-        }
-        alt_resp = requests.post(reg_url, headers=headers, json={"agentCardJson": json.dumps(direct_payload)})
-        print(f"Alt Registration Status: {alt_resp.status_code}, Response: {alt_resp.text}")
+        print(f"⚠️ Registration API returned {reg_resp.status_code}.")
+
 
 if __name__ == "__main__":
     main()

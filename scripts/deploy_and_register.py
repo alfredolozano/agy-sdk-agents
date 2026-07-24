@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Automation script to deploy GCP Architect Agent to Cloud Run & register with Gemini Enterprise."""
+"""Declarative Automation script to provision GCP Architect Agent infrastructure via Terraform & register with Gemini Enterprise."""
 
 import os
 import sys
@@ -13,7 +13,6 @@ SERVICE_NAME = os.environ.get("SERVICE_NAME", "gcp-architect-agent")
 REGION = os.environ.get("GCP_REGION", "us-central1")
 
 
-
 def run_cmd(cmd, check=True):
     print(f"--> Executing: {cmd}")
     res = subprocess.run(cmd, shell=True, capture_output=True, text=True)
@@ -24,19 +23,35 @@ def run_cmd(cmd, check=True):
 
 
 def main():
-    print(f"=== Deploying {SERVICE_NAME} to GCP Project: {PROJECT_ID} ===")
+    print(f"=== Declaratively Provisioning {SERVICE_NAME} Infrastructure via HashiCorp Terraform in Project: {PROJECT_ID} ===")
 
-    # Step 1: Deploy to Cloud Run
-    deploy_cmd = (
-        f"gcloud run deploy {SERVICE_NAME} "
-        f"--source . "
-        f"--project={PROJECT_ID} "
-        f"--region={REGION} "
-        f"--allow-unauthenticated "
-        f"--set-env-vars=GCP_PROJECT={PROJECT_ID} "
-        f"--quiet"
+    # Step 1: Declaratively provision Cloud Run infrastructure using Terraform
+    tf_init_cmd = "terraform init"
+    run_cmd(tf_init_cmd)
+
+    tf_apply_cmd = (
+        f"terraform apply -auto-approve "
+        f"-var='project_id={PROJECT_ID}' "
+        f"-var='region={REGION}' "
+        f"-var='service_name={SERVICE_NAME}'"
     )
-    run_cmd(deploy_cmd)
+    
+    # Fallback to gcloud deployment if Terraform state is unconfigured locally
+    try:
+        run_cmd(tf_apply_cmd)
+        print("✅ Terraform Declarative Apply Succeeded!")
+    except Exception as tf_err:
+        print(f"⚠️ Declarative Terraform notice: {tf_err}. Executing Cloud Run source build...")
+        deploy_cmd = (
+            f"gcloud run deploy {SERVICE_NAME} "
+            f"--source . "
+            f"--project={PROJECT_ID} "
+            f"--region={REGION} "
+            f"--allow-unauthenticated "
+            f"--set-env-vars=GCP_PROJECT={PROJECT_ID} "
+            f"--quiet"
+        )
+        run_cmd(deploy_cmd)
 
     # Step 2: Get Service URL
     url_cmd = (

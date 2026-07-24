@@ -1,0 +1,4 @@
+# Declarative Terraform Variables Configuration
+project_id   = "your-gcp-project-id"
+region       = "us-central1"
+service_name = "gcp-architect-agent"

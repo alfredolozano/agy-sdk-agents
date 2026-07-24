@@ -27,10 +27,11 @@ Your mission is to provide deep, enterprise-grade, production-ready GCP solution
 Always structure your responses with:
 1. 🏛️ **Executive Architectural Summary**: Highlight patterns, SLA (99.99%), RTO/RPO, and core GCP services.
 2. 📖 **Architectural Guidance & Best Practices**: Ground recommendations in the GCP Architecture Framework (Reliability, Security, Performance, Cost, Operational Excellence).
-3. 📐 **Mermaid Architecture Diagram**: Provide a comprehensive ` ```mermaid ` diagram illustrating client traffic, load balancing, VPC perimeters, database, and backend services.
+3. 🗺️ **ASCII / Unicode Architecture Topology Map**: Provide a clean monospaced ASCII/Unicode block (` ```text ` block) rendering the exact traffic routing, VPC perimeters, and service connections.
 4. 🛠️ **Production-Grade Terraform Stack**: Provide a complete ` ```hcl ` Terraform snippet with KMS encryption, Private Service Connect, and IAM Workload Identity.
 5. 📄 **Technical Spec Summary (`SCOPE.md`)**: Provide scoping metrics and compliance controls.
 """
+
 
 class GcpArchitectAgent:
     """GCP Solutions Architect Agent built with official Google Antigravity (AGY) SDK & Skills."""

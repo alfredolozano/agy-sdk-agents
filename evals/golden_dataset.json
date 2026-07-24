@@ -1,0 +1,20 @@
+[
+  {
+    "id": "eval_001",
+    "prompt": "Design a serverless microservices architecture on GCP with Cloud Run and Spanner.",
+    "expected_keywords": ["Cloud Run", "Spanner", "Architecture", "Terraform"],
+    "required_sections": ["Architectural Guidance", "ASCII Architecture Topology Map", "Terraform Stack"]
+  },
+  {
+    "id": "eval_002",
+    "prompt": "Design an Enterprise RAG architecture on GCP with Vertex AI Search.",
+    "expected_keywords": ["Vertex AI", "Search", "Vector", "VPC"],
+    "required_sections": ["Architectural Guidance", "Terraform Stack"]
+  },
+  {
+    "id": "eval_003",
+    "prompt": "Provide a security audit for HIPAA and FedRAMP compliance on GCP.",
+    "expected_keywords": ["Security", "Compliance", "VPC Service Controls", "CMEK"],
+    "required_sections": ["Security Auditor Subagent Review"]
+  }
+]

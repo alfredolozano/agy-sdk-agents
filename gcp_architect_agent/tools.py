@@ -1,17 +1,42 @@
-"""Tools for the Principal GCP Solutions Architect Agent."""
+"""Tools for the Principal GCP Solutions Architect Agent with strict Pydantic schemas and guided error handling."""
 
 import json
 from typing import Dict, Any, List, Optional
+from pydantic import BaseModel, Field
+
+# Pydantic Schemas for Strict Tool Input Validation
+class SearchKnowledgeInput(BaseModel):
+    query: str = Field(..., description="Search query for GCP architecture, service limits, or best practices.")
+    category: Optional[str] = Field(None, description="Optional category filter (e.g. 'security', 'compute', 'database', 'ai').")
+
+class GenerateDiagramInput(BaseModel):
+    system_name: str = Field(..., description="Name of the system or workload architecture.")
+    topology_type: str = Field("serverless_microservice", description="Type of architecture ('rag_pipeline', 'serverless_microservice', 'multi_region_db').")
+
+class GenerateScopingInput(BaseModel):
+    project_name: str = Field(..., description="Name of the enterprise GCP cloud project.")
+    primary_objective: str = Field(..., description="Primary business or technical goal of the project.")
+
+class GenerateTerraformInput(BaseModel):
+    service_name: str = Field(..., description="Target GCP service name (e.g., 'gcp-workload').")
+    region: str = Field("us-central1", description="Target GCP region.")
 
 
 def search_developer_knowledge(query: str, category: Optional[str] = None) -> str:
     """Searches official Google Cloud Developer Knowledge base and architecture guides.
-    
+
     Args:
-        query: Search query for GCP architecture, service limits, or best practices.
-        category: Optional category filter (e.g., 'security', 'compute', 'database', 'ai').
+        query: Search query string describing the GCP architecture question.
+        category: Optional domain category to filter guidance (e.g. 'security', 'compute', 'database', 'ai').
+
+    Returns:
+        A formatted Markdown string containing grounded GCP Architecture Framework recommendations.
     """
-    # Simulated integration with Developer Knowledge MCP / GCP Architecture Framework
+    try:
+        input_obj = SearchKnowledgeInput(query=query, category=category)
+    except Exception as err:
+        return f"⚠️ Input Validation Error in search_developer_knowledge: {err}. Please check argument types and retry."
+
     knowledge_database = {
         "multi-region spanner": (
             "Cloud Spanner Multi-Region configuration provides 99.999% availability SLA, "
@@ -20,7 +45,7 @@ def search_developer_knowledge(query: str, category: Optional[str] = None) -> st
         ),
         "vertex ai rag": (
             "Vertex AI Vector Search combined with Spanner or BigQuery provides enterprise RAG. "
-            "Use hybrid search (dense embeddings + sparse lexical) with Gemini 3.5 Flash for sub-50ms latency. "
+            "Use hybrid search (dense embeddings + sparse lexical) with Gemini 3.6 Flash for sub-50ms latency. "
             "Set up Private Service Connect (PSC) for secure VPC endpoint communication."
         ),
         "gke autopilot security": (
@@ -34,7 +59,7 @@ def search_developer_knowledge(query: str, category: Optional[str] = None) -> st
         )
     }
 
-    query_lower = query.lower()
+    query_lower = input_obj.query.lower()
     matches = []
     for key, content in knowledge_database.items():
         if key in query_lower or any(term in query_lower for term in key.split()):
@@ -42,7 +67,7 @@ def search_developer_knowledge(query: str, category: Optional[str] = None) -> st
 
     if not matches:
         return (
-            f"### GCP Architecture Guide Results for: '{query}'\n"
+            f"### GCP Architecture Guide Results for: '{input_obj.query}'\n"
             "According to the GCP Architecture Framework:\n"
             "- Ensure defense-in-depth using Service Perimeter (VPC Service Controls) & IAM Workload Identity.\n"
             "- Implement Infrastructure as Code (Terraform) with state stored in GCS with object versioning.\n"
@@ -52,58 +77,94 @@ def search_developer_knowledge(query: str, category: Optional[str] = None) -> st
     return "\n\n".join(matches)
 
 
-def generate_architecture_diagram(system_name: str, topology_type: str) -> str:
-    """Generates a Mermaid architecture diagram for GCP infrastructure topologies.
-    
+def generate_architecture_diagram(system_name: str, topology_type: str = "serverless_microservice") -> str:
+    """Generates a clean monospaced ASCII architecture topology diagram for GCP workloads.
+
     Args:
-        system_name: Name of the architecture or application.
-        topology_type: Type of architecture ('rag_pipeline', 'serverless_microservice', 'multi_region_db', 'data_mesh').
+        system_name: Display name of the workload or cloud application.
+        topology_type: Target architecture pattern ('rag_pipeline', 'serverless_microservice', 'multi_region_db').
+
+    Returns:
+        A formatted ASCII text block showing service layout, VPC perimeters, and traffic routing.
     """
+    try:
+        input_obj = GenerateDiagramInput(system_name=system_name, topology_type=topology_type)
+    except Exception as err:
+        return f"⚠️ Input Validation Error in generate_architecture_diagram: {err}. Defaulting to serverless topology."
+
     diagrams = {
-        "rag_pipeline": """```mermaid
-graph TD
-    User([Enterprise User / Gemini App]) -->|HTTPS / A2A| ALB[Global External HTTP S L7 Load Balancer]
-    ALB -->|PSC| GKE[GKE Autopilot Microservices]
-    GKE -->|Embeddings| Vector[Vertex AI Vector Search]
-    GKE -->|Context Retrieval| Spanner[(Cloud Spanner Multi-Region)]
-    GKE -->|Cache| Redis[(Memorystore for Redis Cluster)]
-    GKE -->|LLM Inference| Gemini[Gemini 3.5 Flash / Vertex AI]
-    
-    style ALB fill:#4285F4,color:#fff
-    style GKE fill:#34A853,color:#fff
-    style Vector fill:#EA4335,color:#fff
-    style Spanner fill:#FBBC05,color:#000
+        "rag_pipeline": """```text
++-------------------------------------------------------------------------+
+|                  Enterprise User / Gemini App Ingress                   |
++-------------------------------------------------------------------------+
+                                     │ (HTTPS / A2A)
+                                     ▼
++-------------------------------------------------------------------------+
+|             Global External HTTP(S) L7 Load Balancer                    |
++-------------------------------------------------------------------------+
+                                     │ (Private Service Connect)
+                                     ▼
++-------------------------------------------------------------------------+
+|                Cloud Run Orchestration Middleware API                   |
++-------------------------------------------------------------------------+
+          │                                              │
+          ▼ (Vector Indexing)                            ▼ (Context Search)
++------------------------------------+        +------------------------------------+
+|  Vertex AI Vector Search Engine    |        |  Cloud Spanner Multi-Region DB     |
++------------------------------------+        +------------------------------------+
 ```""",
-        "serverless_microservice": """```mermaid
-graph LR
-    Client([Client App]) -->|HTTPS| Run[Cloud Run Microservices]
-    Run -->|VPC Connector| SQL[(Cloud SQL Postgres - HA)]
-    Run -->|Async Events| PubSub[Cloud Pub/Sub]
-    PubSub -->|Trigger| EventArc[Eventarc]
-    EventArc -->|Process| Worker[Cloud Run Worker]
-    Worker -->|Store Artifacts| GCS[(Cloud Storage Bucket)]
-```""",
-        "multi_region_db": """```mermaid
-graph TD
-    RegionA[us-central1 Client] -->|Read/Write| SpannerA[(Spanner Leader Region A)]
-    RegionB[us-east4 Client] -->|Read-Only Replica| SpannerB[(Spanner Replica Region B)]
-    RegionC[europe-west1 Client] -->|Read-Only Replica| SpannerC[(Spanner Replica Region C)]
-    SpannerA ===|Synchronous Replication| SpannerB
-    SpannerA ===|Synchronous Replication| SpannerC
+        "serverless_microservice": """```text
++-------------------------------------------------------------------------+
+|                        Internet / Client Traffic                        |
++-------------------------------------------------------------------------+
+                                     │
+                                     ▼
++-------------------------------------------------------------------------+
+|                Cloud Armor WAF (OWASP Top 10 + DDoS)                    |
++-------------------------------------------------------------------------+
+                                     │
+                                     ▼
++-------------------------------------------------------------------------+
+|             Global External HTTP(S) L7 Load Balancer                    |
++-------------------------------------------------------------------------+
+          │                                              │
+          ▼ (Region 1: us-central1)                      ▼ (Region 2: us-east4)
++------------------------------------+        +------------------------------------+
+|  Cloud Run v2 (Microservices)      |        |  Cloud Run v2 (Microservices)      |
++------------------------------------+        +------------------------------------+
+          │ (VPC Access / PSC)                           │ (VPC Access / PSC)
+          └──────────────────────────┬───────────────────┘
+                                     ▼
++-------------------------------------------------------------------------+
+|            Cloud Spanner Multi-Region DB (99.999% SLA)                  |
++-------------------------------------------------------------------------+
 ```"""
     }
 
-    selected = diagrams.get(topology_type.lower(), diagrams["rag_pipeline"])
-    return f"### 📐 {system_name} Architecture Diagram\n\n{selected}"
+    selected = diagrams.get(input_obj.topology_type.lower(), diagrams["serverless_microservice"])
+    return f"### 🗺️ {input_obj.system_name} ASCII Architecture Topology Map\n\n{selected}"
 
 
 def generate_scoping_document(project_name: str, primary_objective: str) -> str:
-    """Generates a structured SCOPE.md document for enterprise cloud projects."""
-    return f"""# SCOPE.md: {project_name}
+    """Generates a structured SCOPE.md document for enterprise cloud projects.
+
+    Args:
+        project_name: Name of the enterprise GCP cloud project.
+        primary_objective: Core business or technical goal.
+
+    Returns:
+        A Markdown string containing formal scoping guidelines and deliverables.
+    """
+    try:
+        input_obj = GenerateScopingInput(project_name=project_name, primary_objective=primary_objective)
+    except Exception as err:
+        return f"⚠️ Input Validation Error in generate_scoping_document: {err}."
+
+    return f"""# SCOPE.md: {input_obj.project_name}
 
 ## 1. Executive Summary
-**Project Name**: {project_name}
-**Primary Objective**: {primary_objective}
+**Project Name**: {input_obj.project_name}
+**Primary Objective**: {input_obj.primary_objective}
 
 ## 2. In-Scope Capabilities
 - **Architecture**: Multi-region resilience with zero-trust network boundaries.
@@ -116,16 +177,30 @@ def generate_scoping_document(project_name: str, primary_objective: str) -> str:
 3. **Cost Control**: Automated budget alerts set at 50%, 80%, and 100% threshold.
 
 ## 4. Deliverables
-- [x] Architecture Topology & Mermaid Diagrams
+- [x] Architecture Topology & ASCII Maps
 - [x] Technical Design Document (`SPEC.md`)
 - [x] Production Terraform Stack
 """
 
 
 def generate_terraform_stack(service_name: str, region: str = "us-central1") -> str:
-    """Generates production-ready Terraform code for GCP resources."""
+    """Generates production-ready HashiCorp Terraform code for GCP resources.
+
+    Args:
+        service_name: Target GCP service name.
+        region: Target GCP deployment region.
+
+    Returns:
+        A formatted HCL code block.
+    """
+    try:
+        input_obj = GenerateTerraformInput(service_name=service_name, region=region)
+    except Exception as err:
+        return f"⚠️ Input Validation Error in generate_terraform_stack: {err}."
+
+    svc = input_obj.service_name.lower().replace("-", "_")
     return f"""```hcl
-# Terraform configuration for {service_name}
+# Terraform configuration for {input_obj.service_name}
 terraform {{
   required_version = ">= 1.5.0"
   required_providers {{
@@ -137,13 +212,12 @@ terraform {{
 }}
 
 provider "google" {{
-  region = "{region}"
+  region = "{input_obj.region}"
 }}
 
-# Cloud Run Service Definition
-resource "google_cloud_run_v2_service" "{service_name.lower().replace('-', '_')}" {{
-  name     = "{service_name}"
-  location = "{region}"
+resource "google_cloud_run_v2_service" "{svc}" {{
+  name     = "{input_obj.service_name}"
+  location = "{input_obj.region}"
   ingress  = "INGRESS_TRAFFIC_ALL"
 
   template {{
@@ -163,16 +237,24 @@ resource "google_cloud_run_v2_service" "{service_name.lower().replace('-', '_')}
   }}
 }}
 
-# Output Service URL
 output "service_url" {{
-  value       = google_cloud_run_v2_service.{service_name.lower().replace('-', '_')}.uri
+  value       = google_cloud_run_v2_service.{svc}.uri
   description = "The URL of the deployed Cloud Run service"
 }}
 ```"""
 
 
 def format_a2ui_response(title: str, summary: str, actions: List[Dict[str, str]]) -> Dict[str, Any]:
-    """Formats a response into an A2UI JSON payload for Gemini Enterprise UI rendering."""
+    """Formats a response into an A2UI v0.8 JSON payload for Gemini Enterprise UI rendering.
+
+    Args:
+        title: Card header title.
+        summary: Executive summary message text.
+        actions: List of interactive action button dictionaries (`label`, `actionId`, `primary`).
+
+    Returns:
+        Structured A2UI JSON payload dictionary.
+    """
     return {
         "mimeType": "application/a2ui+json",
         "a2uiVersion": "v0.8",

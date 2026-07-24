@@ -1,146 +1,129 @@
-# Principal GCP Solutions Architect Agent (`ge-agy-sdk-agents`)
+# 🏛️ Principal GCP Solutions Architect Agent (`agy-sdk-agents`)
 
-An enterprise-grade **GCP Solutions Architect AI Agent** (`@GCPArchitect`) built using the **Google Antigravity (AGY) SDK**, **A2A (Agent-to-Agent)** protocol, **A2UI (Agent-to-UI)** framework, and **Developer Knowledge base**.
+An open-source, enterprise-grade **GCP Solutions Architect AI Agent** (`@GCPArchitect`) built using the **Google Antigravity (AGY) SDK**, **Agent-to-Agent (A2A)** protocol, and **Agent-to-UI (A2UI)** rich interactive component specification.
 
-Hosted on **Google Cloud Run** and registered with **Gemini Enterprise App** (`ge-test-instance_1763486892988`).
-
----
-
-## 🌟 Key Capabilities
-
-1. **Grounded GCP Architecture Recommendations**
-   - Answers complex production queries grounded in official GCP Architecture Framework guidelines, SLAs, quotas, and security boundaries.
-
-2. **Interactive Mermaid Architecture Diagrams**
-   - Renders visual architecture diagrams for Multi-Region RAG pipelines, Cloud Spanner topologies, Serverless Cloud Run microservices, and GKE clusters.
-
-3. **Enterprise Scoping & Design Generation**
-   - Generates structured Markdown artifacts: `SCOPE.md` (business scope & principles) and `SPEC.md` (technical design specifications).
-
-4. **Production Terraform IaC Generation**
-   - Outputs ready-to-apply HCL Terraform code (`.tf`) for requested GCP infrastructure.
-
-5. **Rich Interactive UI (A2UI)**
-   - Returns A2UI v0.8 cards with interactive buttons (`View Technical Spec`, `Deploy Terraform`, `Security Audit`) rendered natively inside Gemini Enterprise chat.
+This repository serves as a reference implementation for developers building autonomous, stateful, and skill-equipped AI agents compatible with **Gemini Enterprise Agent Platform** and custom A2A environments.
 
 ---
 
-## 🏗️ Repository Architecture
+## 🌟 Key Features
 
-```
-ge-agy-sdk-agents/
+1. **Google Antigravity (AGY) SDK Integration**:
+   - Built using `google.antigravity.Agent` and `LocalAgentConfig` with `gemini-3.6-flash`.
+   - Supports active skills loading (`skills_paths`) and tool capabilities (`BuiltinTools`).
+
+2. **Grounded GCP Architectural Guidance**:
+   - Provides deep, technical recommendations grounded in the **GCP Architecture Framework** (Reliability, Security, Performance, Cost, Operational Excellence).
+
+3. **Monospaced ASCII & Unicode Topology Maps**:
+   - Generates clean, UI-compatible text topology maps (` ```text `) illustrating load balancers, VPC boundaries, databases, and microservices.
+
+4. **Production Terraform IaC Generation**:
+   - Produces copy-paste ready HashiCorp Terraform (`.tf` / ` ```hcl `) stacks equipped with KMS CMEK encryption, Workload Identity, and Private Service Connect.
+
+5. **Rich Interactive Component Support (A2UI v0.8)**:
+   - Yields structured A2UI (`application/a2ui+json`) card payloads for interactive buttons and visual action widgets natively inside Gemini Enterprise chat.
+
+---
+
+## 🏗️ Repository Structure
+
+```text
+agy-sdk-agents/
 ├── gcp_architect_agent/
 │   ├── __init__.py
 │   ├── agent.py               # Principal GCP Architect Agent (AGY SDK logic)
-│   ├── executor.py            # A2A Protocol Executor & Stream Handler
-│   └── tools.py               # Knowledge search, Mermaid, A2UI, and Terraform tools
+│   ├── executor.py            # A2A Protocol Executor & SSE Stream Handler
+│   └── tools.py               # Grounded knowledge search, ASCII maps, A2UI, & Terraform generators
+├── skills/                    # Antigravity Skill Definitions
+│   ├── gcp-architecture-designer/SKILL.md
+│   ├── terraform-generator/SKILL.md
+│   └── a2ui-builder/SKILL.md
 ├── server/
 │   ├── __init__.py
-│   └── main.py                # FastAPI server (GET /.well-known/a2a.json, POST /, POST /tasks)
+│   └── main.py                # FastAPI A2A Protocol Server (GET /.well-known/a2a.json, POST /)
 ├── scripts/
-│   └── deploy_and_register.py # Automated Cloud Run deploy & Discovery Engine registration
+│   ├── run_local_antigravity_agent.py # Local CLI runner for instant testing
+│   └── deploy_and_register.py         # Cloud Run deployment & A2A registration helper
 ├── tests/
-│   ├── test_server.py         # Local FastAPI unit test suite
-│   └── smoke_test.py          # End-to-end A2A streaming smoke test
-├── Dockerfile                 # Cloud Run deployment container definition
-├── Procfile                   # Process configuration for web runner
+│   ├── test_server.py         # FastAPI endpoint unit test suite
+│   └── smoke_test.py          # A2A streaming smoke test
+├── Dockerfile                 # Container definition for Cloud Run / Docker deployment
 └── requirements.txt           # Python dependencies
 ```
 
 ---
 
-## 🚀 Quickstart & Local Development
+## 🚀 Quickstart & Local Execution
 
 ### 1. Installation
 
+Clone the repository and set up a virtual environment:
+
 ```bash
-# Create virtual environment & install dependencies
-python3 -m venv venv
-source venv/bin/activate
+git clone git@github.com:alfredolozano/agy-sdk-agents.git
+cd agy-sdk-agents
+
+python3 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-### 2. Run Local Server
+### 2. Run Local Interactive Antigravity Agent
+
+Run prompts locally in an autonomous Antigravity loop:
 
 ```bash
-PYTHONPATH=. uvicorn server.main:app --host 0.0.0.0 --port 8080
+python3 scripts/run_local_antigravity_agent.py "Design an Enterprise RAG architecture on GCP with Vertex AI Search and Cloud Spanner."
 ```
 
-### 3. Run Unit & Smoke Tests
+### 3. Run FastAPI A2A Server Locally
 
 ```bash
-# Unit Tests
-PYTHONPATH=. python tests/test_server.py
+PYTHONPATH=. uvicorn server.main:app --host 0.0.0.0 --port 8000
+```
 
-# Live End-to-End Smoke Test
-python tests/smoke_test.py http://localhost:8080
+Verify agent card discovery at `http://localhost:8000/.well-known/a2a.json`.
+
+---
+
+## ☁️ Deploying to Google Cloud Run
+
+To deploy your own instance to Google Cloud Run and register with your Gemini Enterprise Assistant:
+
+```bash
+export GCP_PROJECT="your-gcp-project-id"
+export GCP_LOCATION="global"
+
+python3 scripts/deploy_and_register.py
 ```
 
 ---
 
-## ☁️ Deployment & Registration
-
-To deploy to Cloud Run in project `agentspace-sandbox-465220` and register with Gemini Enterprise:
-
-```bash
-# Automated deployment and Discovery Engine registration
-chmod +x scripts/deploy_and_register.py
-./scripts/deploy_and_register.py
-```
-
-### Deployed Endpoints
-- **Cloud Run Service**: `https://gcp-architect-agent-fdw6qweeqq-uc.a.run.app`
-- **A2A Agent Card Discovery**: `https://gcp-architect-agent-fdw6qweeqq-uc.a.run.app/.well-known/a2a.json`
-- **A2A Execution Stream**: `POST https://gcp-architect-agent-fdw6qweeqq-uc.a.run.app/`
-
----
-
-## 📜 Agent Card Manifest (`/.well-known/a2a.json`)
+## 📜 Agent Manifest (`/.well-known/a2a.json`)
 
 ```json
 {
-  "protocolVersion": "0.3",
+  "protocolVersion": "0.3.0",
   "name": "Principal GCP Solutions Architect",
-  "description": "Expert GCP Architect agent powered by AGY SDK & Developer Knowledge MCP. Answers production GCP queries, generates Mermaid architecture diagrams, SCOPE/SPEC docs, and Terraform code.",
-  "url": "https://gcp-architect-agent-fdw6qweeqq-uc.a.run.app",
-  "iconUrl": "https://upload.wikimedia.org/wikipedia/commons/5/51/Google_Cloud_logo.svg",
+  "description": "Expert GCP Architect agent powered by AGY SDK & Developer Knowledge. Answers production GCP queries, generates ASCII architecture diagrams, SCOPE/SPEC docs, and Terraform code.",
+  "url": "https://your-cloud-run-url.a.run.app",
   "version": "1.0.0",
-  "defaultInputModes": ["text", "text/plain"],
-  "defaultOutputModes": ["text", "text/plain"],
-  "preferredTransport": "JSONRPC",
   "capabilities": {
     "streaming": true,
     "a2ui": true,
-    "artifacts": true,
     "extensions": [
       {
         "uri": "https://a2ui.org/a2a-extension/a2ui/v0.8",
-        "description": "Provides agent driven UI using the A2UI JSON format.",
-        "params": {
-          "acceptsInlineCatalogs": true
-        }
+        "description": "Provides agent driven UI using the A2UI JSON format."
       }
     ]
-  },
-  "skills": [
-    {
-      "id": "gcp-architecture-design",
-      "name": "GCP Architecture Design",
-      "description": "Generates multi-region, serverless, and enterprise RAG reference architectures with Mermaid diagrams.",
-      "tags": ["gcp", "architecture", "design"]
-    },
-    {
-      "id": "developer-knowledge-mcp",
-      "name": "Developer Knowledge Base",
-      "description": "Grounded search in official GCP Architecture Framework, limits, SLAs, and security best practices.",
-      "tags": ["mcp", "docs", "knowledge"]
-    },
-    {
-      "id": "terraform-iac-generation",
-      "name": "Terraform IaC Generation",
-      "description": "Generates production-grade Terraform HCL stacks for Cloud Run, GKE, Cloud Spanner, and Vertex AI.",
-      "tags": ["terraform", "iac", "gcp"]
-    }
-  ]
+  }
 }
 ```
+
+---
+
+## 📄 License
+
+Apache License 2.0. Open source reference implementation.

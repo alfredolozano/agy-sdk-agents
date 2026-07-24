@@ -7,10 +7,11 @@ import json
 import subprocess
 import requests
 
-PROJECT_ID = "agentspace-sandbox-465220"
-GE_APP_ID = "ge-test-instance_1763486892988"
-SERVICE_NAME = "gcp-architect-agent"
-REGION = "us-central1"
+PROJECT_ID = os.environ.get("GCP_PROJECT", "my-gcp-project")
+GE_APP_ID = os.environ.get("GEMINI_ENTERPRISE_APP_ID", "my-ge-app-id")
+SERVICE_NAME = os.environ.get("SERVICE_NAME", "gcp-architect-agent")
+REGION = os.environ.get("GCP_REGION", "us-central1")
+
 
 
 def run_cmd(cmd, check=True):

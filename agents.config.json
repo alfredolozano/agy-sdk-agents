@@ -13,8 +13,9 @@
     "description": "Specialized GCP Security Agent evaluating VPC Service Controls, CMEK key rotation, IAM Workload Identity, HIPAA, and FedRAMP High boundaries.",
     "system_instructions": "You are the Cloud Security & Compliance Auditor Agent (@SecurityAuditor). Audit infrastructure for zero-trust perimeters, CMEK encryption, IAM least privilege, and compliance boundaries.",
     "skill_ids": ["gcp-architecture-designer", "a2ui-builder"],
-    "default_model": "gemini-2.5-pro"
+    "default_model": "gemini-3.6-pro"
   },
+
   {
     "agent_id": "data_engineer",
     "display_name": "Data Mesh & Analytics Architect",

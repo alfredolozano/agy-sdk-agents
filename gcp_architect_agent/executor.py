@@ -42,13 +42,22 @@ class AgyAgentToA2AExecutor:
                 "id": req_id,
                 "result": {
                     "kind": "status-update",
-                    "statusUpdate": {
-                        "taskId": task_id,
-                        "contextId": task_id,
-                        "status": {
-                            "state": "working"
+                    "taskId": task_id,
+                    "contextId": task_id,
+                    "status": {
+                        "state": "working",
+                        "message": {
+                            "messageId": str(uuid.uuid4()),
+                            "role": "agent",
+                            "parts": [
+                                {
+                                    "kind": "text",
+                                    "text": "Initializing GCP Architect Agent..."
+                                }
+                            ]
                         }
-                    }
+                    },
+                    "final": False
                 }
             }
         else:
@@ -61,7 +70,9 @@ class AgyAgentToA2AExecutor:
                     "statusMessage": "Agent initialized and analyzing request..."
                 }
             }
-        yield json.dumps(init_evt) + "\n"
+        yield f"data: {json.dumps(init_evt)}\n\n"
+
+        accumulated_parts = []
 
         async for item in self.agent.process_turn(user_prompt):
             if item["type"] == "thought":
@@ -70,113 +81,58 @@ class AgyAgentToA2AExecutor:
                         "jsonrpc": "2.0",
                         "id": req_id,
                         "result": {
-                            "kind": "message",
-                            "message": {
-                                "messageId": str(uuid.uuid4()),
-                                "role": "agent",
-                                "parts": [
-                                    {
-                                        "kind": "text",
-                                        "text": item["content"]
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                else:
-                    evt = {
-                        "jsonrpc": "2.0",
-                        "method": "tasks/update",
-                        "params": {
-                            "id": task_id,
-                            "status": "WORKING",
-                            "thought": item["content"]
-                        }
-                    }
-            elif item["type"] == "text":
-                if is_message_stream:
-                    evt = {
-                        "jsonrpc": "2.0",
-                        "id": req_id,
-                        "result": {
-                            "kind": "message",
-                            "message": {
-                                "messageId": str(uuid.uuid4()),
-                                "role": "agent",
-                                "parts": [
-                                    {
-                                        "kind": "text",
-                                        "text": item["content"]
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                else:
-                    evt = {
-                        "jsonrpc": "2.0",
-                        "method": "tasks/update",
-                        "params": {
-                            "id": task_id,
-                            "status": "WORKING",
-                            "output": {
-                                "text": item["content"]
-                            }
-                        }
-                    }
-            elif item["type"] == "a2ui":
-                if is_message_stream:
-                    evt = {
-                        "jsonrpc": "2.0",
-                        "id": req_id,
-                        "result": {
-                            "kind": "message",
-                            "message": {
-                                "messageId": str(uuid.uuid4()),
-                                "role": "agent",
-                                "parts": [
-                                    {
-                                        "kind": "data",
-                                        "data": item["payload"],
-                                        "metadata": {
-                                            "mimeType": "application/a2ui+json"
+                            "kind": "status-update",
+                            "taskId": task_id,
+                            "contextId": task_id,
+                            "status": {
+                                "state": "working",
+                                "message": {
+                                    "messageId": str(uuid.uuid4()),
+                                    "role": "agent",
+                                    "parts": [
+                                        {
+                                            "kind": "text",
+                                            "text": item["content"]
                                         }
-                                    }
-                                ]
-                            }
+                                    ]
+                                }
+                            },
+                            "final": False
                         }
                     }
-                else:
-                    evt = {
-                        "jsonrpc": "2.0",
-                        "method": "tasks/update",
-                        "params": {
-                            "id": task_id,
-                            "status": "WORKING",
-                            "output": {
-                                "a2ui": item["payload"]
-                            }
-                        }
+                    yield f"data: {json.dumps(evt)}\n\n"
+            elif item["type"] == "text":
+                accumulated_parts.append({
+                    "kind": "text",
+                    "text": item["content"]
+                })
+            elif item["type"] == "a2ui":
+                accumulated_parts.append({
+                    "kind": "data",
+                    "data": item["payload"],
+                    "metadata": {
+                        "mimeType": "application/a2ui+json"
                     }
-            else:
-                continue
+                })
 
-            yield json.dumps(evt) + "\n"
-
-        # Final Completed Status
+        # Final Completed Status with full non-thought Answer content
         if is_message_stream:
             final_update = {
                 "jsonrpc": "2.0",
                 "id": req_id,
                 "result": {
                     "kind": "status-update",
-                    "statusUpdate": {
-                        "taskId": task_id,
-                        "contextId": task_id,
-                        "status": {
-                            "state": "completed"
+                    "taskId": task_id,
+                    "contextId": task_id,
+                    "status": {
+                        "state": "completed",
+                        "message": {
+                            "messageId": str(uuid.uuid4()),
+                            "role": "agent",
+                            "parts": accumulated_parts if accumulated_parts else [{"kind": "text", "text": "GCP Architecture Recommendation complete."}]
                         }
-                    }
+                    },
+                    "final": True
                 }
             }
         else:
@@ -189,5 +145,10 @@ class AgyAgentToA2AExecutor:
                     "statusMessage": "GCP Architecture Recommendation complete."
                 }
             }
-        yield json.dumps(final_update) + "\n"
+        yield f"data: {json.dumps(final_update)}\n\n"
         self.tasks[task_id]["status"] = "COMPLETED"
+
+
+
+
+

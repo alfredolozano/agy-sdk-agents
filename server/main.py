@@ -48,7 +48,7 @@ async def get_agent_card(request: Request):
         base_url = "https://" + base_url[7:]
     
     agent_card = {
-        "protocolVersion": "0.3",
+        "protocolVersion": "0.3.0",
         "name": "Principal GCP Solutions Architect",
         "description": "Expert GCP Architect agent powered by AGY SDK & Developer Knowledge MCP. Answers production GCP queries, generates Mermaid architecture diagrams, SCOPE/SPEC docs, and Terraform code.",
         "url": base_url,
@@ -109,18 +109,31 @@ async def handle_a2a_task(request: Request, task_id: Optional[str] = None):
         
         # Extract prompt from A2A JSON-RPC or direct payload
         params = body.get("params", {})
-        message = params.get("message", {})
-        text_parts = message.get("parts", [])
+        if isinstance(params, dict):
+            message = params.get("message", {})
+            if isinstance(message, dict):
+                text_parts = message.get("parts", [])
+            else:
+                text_parts = []
+        else:
+            message = {}
+            text_parts = []
         
         user_prompt = ""
         for part in text_parts:
-            if isinstance(part, dict) and "text" in part:
-                user_prompt += part.get("text", "") + " "
+            if isinstance(part, dict):
+                if "text" in part:
+                    user_prompt += part.get("text", "") + " "
             elif isinstance(part, str):
                 user_prompt += part + " "
                 
         if not user_prompt.strip():
-            user_prompt = body.get("prompt", "Design a resilient multi-region RAG pipeline on GCP.")
+            user_prompt = (
+                params.get("prompt") or params.get("input") or 
+                body.get("prompt") or body.get("input") or 
+                "Design a resilient multi-region RAG pipeline on GCP."
+            )
+
 
         return StreamingResponse(
             executor.execute_task_stream(
@@ -129,8 +142,9 @@ async def handle_a2a_task(request: Request, task_id: Optional[str] = None):
                 req_id=req_id,
                 req_method=req_method
             ),
-            media_type="application/x-ndjson"
+            media_type="text/event-stream"
         )
     except Exception as e:
         logger.error(f"Error executing A2A task: {e}", exc_info=True)
         raise HTTPException(status_code=500, detail=str(e))
+

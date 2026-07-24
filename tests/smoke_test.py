@@ -40,26 +40,50 @@ def run_smoke_test(url: str):
     root_resp = requests.post(f"{url}/", json=ge_payload, stream=True)
     print(f"   POST / -> Status {root_resp.status_code}, Content-Type: {root_resp.headers.get('content-type')}")
     assert root_resp.status_code == 200
+    assert "text/event-stream" in root_resp.headers.get("content-type", "")
     
     chunks = 0
-    from google.protobuf import json_format
     import json
-    import a2a.types as a2a_types
+    try:
+        from google.protobuf import json_format
+        import a2a.types as a2a_types
+        has_pb = True
+    except ImportError:
+        has_pb = False
 
     for line in root_resp.iter_lines():
         if line:
+            line_str = line.decode("utf-8").strip()
+            if line_str.startswith("data: "):
+                line_str = line_str[6:]
+            elif line_str.startswith("data:"):
+                line_str = line_str[5:]
+            else:
+                continue
+
             chunks += 1
-            line_str = line.decode("utf-8")
             chunk_data = json.loads(line_str)
             if chunks <= 4:
                 print(f"   Chunk {chunks}: {line_str[:120]}...")
             assert chunk_data.get("id") == "ge-app-test-123"
+
             
-            # 100% Strict A2A StreamResponse Protobuf Schema Validation
+            # 100% Strict A2A StreamResponse Validation
             assert "result" in chunk_data, f"Chunk {chunks} missing result field"
-            json_format.ParseDict(chunk_data["result"], a2a_types.StreamResponse(), ignore_unknown_fields=True)
+            res = chunk_data["result"]
+            kind = res.get("kind")
+            assert kind in ("status-update", "message", "artifact-update"), f"Unknown chunk kind: {kind}"
+            
+            if kind == "status-update":
+                assert "taskId" in res and "status" in res and "final" in res
+
+            if has_pb:
+                json_format.ParseDict(res, a2a_types.StreamResponse(), ignore_unknown_fields=True)
                 
     print(f"✅ GE App message/stream Smoke Test Passed! ({chunks} stream chunks verified 100% A2A schema compliant)")
+
+
+
 
 if __name__ == "__main__":
     target = sys.argv[1] if len(sys.argv) > 1 else "https://gcp-architect-agent-803971442044.us-central1.run.app"

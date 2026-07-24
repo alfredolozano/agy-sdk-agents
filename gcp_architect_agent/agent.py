@@ -35,11 +35,11 @@ Always structure your responses with:
 class GcpArchitectAgent:
     """GCP Solutions Architect Agent built with official Google Antigravity (AGY) SDK & Skills."""
 
-    def __init__(self, name: str = "gcp_architect", model_name: str = "gemini-2.5-flash"):
+    def __init__(self, name: str = "gcp_architect", model_name: str = "gemini-3.6-flash"):
         self.name = name
         self.model_name = model_name
         self.project_id = os.environ.get("GCP_PROJECT", "agentspace-sandbox-465220")
-        self.location = os.environ.get("GCP_LOCATION", "us-central1")
+        self.location = os.environ.get("GCP_LOCATION", "global")
         self.skills_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "skills"))
         
         self.config = LocalAgentConfig(

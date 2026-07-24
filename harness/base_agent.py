@@ -79,10 +79,11 @@ class BaseAgyAgent:
         """Strategic Model Routing: dynamically selects model tier based on prompt complexity."""
         prompt_lower = prompt.lower()
         if any(term in prompt_lower for term in ["audit", "compliance", "hipaa", "fedramp", "security", "complex", "deep"]):
-            logger.info(f"[{self.agent_id}] Routing query to Pro model tier (gemini-3.6-pro)", extra={"intent": "model_routing", "outcome": "gemini-3.6-pro"})
-            return "gemini-3.6-pro"
+            logger.info(f"[{self.agent_id}] Routing query to Pro model tier (claude-sonnet-5)", extra={"intent": "model_routing", "outcome": "claude-sonnet-5"})
+            return "claude-sonnet-5"
         logger.info(f"[{self.agent_id}] Routing query to Flash model tier (gemini-3.6-flash)", extra={"intent": "model_routing", "outcome": "gemini-3.6-flash"})
         return "gemini-3.6-flash"
+
 
 
     async def process_turn(self, prompt: str, session_id: str = "default_session", turn_index: int = 1) -> AsyncGenerator[Dict[str, Any], None]:

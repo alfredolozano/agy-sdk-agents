@@ -120,10 +120,11 @@ class GcpArchitectAgent:
         """Strategic Model Routing: selects model tier based on task complexity."""
         prompt_lower = prompt.lower()
         if any(term in prompt_lower for term in ["audit", "compliance", "hipaa", "fedramp", "security", "complex"]):
-            logger.info("Routing query to Pro model tier (gemini-2.5-pro)", extra={"intent": "strategic_model_routing", "outcome": "gemini-2.5-pro"})
-            return "gemini-2.5-pro"
+            logger.info("Routing query to Pro model tier (gemini-3.6-pro)", extra={"intent": "strategic_model_routing", "outcome": "gemini-3.6-pro"})
+            return "gemini-3.6-pro"
         logger.info("Routing query to Flash model tier (gemini-3.6-flash)", extra={"intent": "strategic_model_routing", "outcome": "gemini-3.6-flash"})
         return "gemini-3.6-flash"
+
 
     async def process_turn(self, prompt: str, session_id: str = "default_session", turn_index: int = 1) -> AsyncGenerator[Dict[str, Any], None]:
         """Processes a single conversational turn with multi-agent delegation, OpenTelemetry tracing, and observability."""

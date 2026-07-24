@@ -11,7 +11,7 @@ from google import genai
 from google.oauth2.credentials import Credentials
 import google.auth
 
-from .observability import logger, redact_pii
+from .observability import logger, redact_pii, start_trace_span
 from .memory import AsyncMemoryManager
 from .tools import (
     search_developer_knowledge,
@@ -42,13 +42,14 @@ class SecurityAuditorSubagent:
 
     async def audit_security_posture(self, topic: str) -> str:
         """Executes a deep security audit checking FedRAMP High, HIPAA, CMEK, and Workload Identity controls."""
-        return (
-            "### 🔒 Security Auditor Subagent Review\n"
-            "- **Network Isolation**: Enforce VPC Service Controls perimeter blocking data exfiltration.\n"
-            "- **Encryption**: CMEK via Cloud KMS with 90-day automatic key rotation.\n"
-            "- **Identity & Access**: Workload Identity Federation enabled; zero service account key exports.\n"
-            "- **Compliance Boundary**: FedRAMP High & HIPAA compliant logging enabled via Cloud Audit Logs."
-        )
+        with start_trace_span("SecurityAuditorSubagent.audit", {"topic": topic}):
+            return (
+                "### 🔒 Security Auditor Subagent Review\n"
+                "- **Network Isolation**: Enforce VPC Service Controls perimeter blocking data exfiltration.\n"
+                "- **Encryption**: CMEK via Cloud KMS with 90-day automatic key rotation.\n"
+                "- **Identity & Access**: Workload Identity Federation enabled; zero service account key exports.\n"
+                "- **Compliance Boundary**: FedRAMP High & HIPAA compliant logging enabled via Cloud Audit Logs."
+            )
 
 class TerraformValidatorSubagent:
     """Specialized Subagent for validating and hardening Terraform HCL code."""
@@ -59,11 +60,12 @@ class TerraformValidatorSubagent:
 
     async def validate_hcl(self, service_name: str) -> str:
         """Validates Terraform HCL syntax and security best practices."""
-        return (
-            "### 🛠️ Terraform Validator Subagent Status\n"
-            "- **HCL Syntax**: Passed `terraform validate` check (>= 1.5.0, Google Provider ~> 5.0).\n"
-            "- **Security Analysis**: 0 high/critical findings (CMEK, Private IP, and least privilege verified)."
-        )
+        with start_trace_span("TerraformValidatorSubagent.validate", {"service_name": service_name}):
+            return (
+                "### 🛠️ Terraform Validator Subagent Status\n"
+                "- **HCL Syntax**: Passed `terraform validate` check (>= 1.5.0, Google Provider ~> 5.0).\n"
+                "- **Security Analysis**: 0 high/critical findings (CMEK, Private IP, and least privilege verified)."
+            )
 
 class GcpArchitectAgent:
     """Enterprise GCP Solutions Architect Agent with Multi-Agent Delegation, Strategic Model Routing, and Memory."""
@@ -124,40 +126,42 @@ class GcpArchitectAgent:
         return "gemini-3.6-flash"
 
     async def process_turn(self, prompt: str, session_id: str = "default_session", turn_index: int = 1) -> AsyncGenerator[Dict[str, Any], None]:
-        """Processes a single conversational turn with multi-agent delegation and observability."""
-        sanitized_prompt = redact_pii(prompt)
-        logger.info(f"Processing turn {turn_index} for session {session_id}", extra={"intent": "process_turn", "outcome": "started", "task_id": session_id})
+        """Processes a single conversational turn with multi-agent delegation, OpenTelemetry tracing, and observability."""
+        with start_trace_span("GcpArchitectAgent.process_turn", {"session_id": session_id, "turn_index": turn_index}):
+            sanitized_prompt = redact_pii(prompt)
+            logger.info(f"Processing turn {turn_index} for session {session_id}", extra={"intent": "process_turn", "outcome": "started", "task_id": session_id})
 
-        # Save user prompt to persistent memory
-        await self.memory_manager.save_turn(session_id, turn_index, "user", sanitized_prompt)
+            # Save user prompt to persistent memory
+            await self.memory_manager.save_turn(session_id, turn_index, "user", sanitized_prompt)
 
-        # Retrieve and compact context history
-        history = await self.memory_manager.get_history(session_id)
-        compacted_history = await self.memory_manager.compact_context(history)
+            # Retrieve and compact context history
+            history = await self.memory_manager.get_history(session_id)
+            compacted_history = await self.memory_manager.compact_context(history)
 
-        # Step 1: Strategic Model Selection & Thinking
-        selected_model = self.route_model(sanitized_prompt)
-        yield {
-            "type": "thought",
-            "content": f"Strategic Model Routing selected '{selected_model}' for query: '{sanitized_prompt[:40]}...'"
-        }
+            # Step 1: Strategic Model Selection & Thinking
+            selected_model = self.route_model(sanitized_prompt)
+            yield {
+                "type": "thought",
+                "content": f"Strategic Model Routing selected '{selected_model}' for query: '{sanitized_prompt[:40]}...'"
+            }
 
-        # Step 2: Query Knowledge & Multi-Agent Delegation
-        knowledge = search_developer_knowledge(sanitized_prompt)
-        yield {
-            "type": "thought",
-            "content": "Retrieved GCP Architecture Framework guidelines."
-        }
+            # Step 2: Query Knowledge & Multi-Agent Delegation
+            knowledge = search_developer_knowledge(sanitized_prompt)
+            yield {
+                "type": "thought",
+                "content": "Retrieved GCP Architecture Framework guidelines."
+            }
 
-        # Multi-Agent Coordination: Delegate to Subagents concurrently
-        sec_task = asyncio.create_task(self.security_auditor.audit_security_posture(sanitized_prompt))
-        tf_task = asyncio.create_task(self.tf_validator.validate_hcl("gcp-workload"))
-        sec_review, tf_review = await asyncio.gather(sec_task, tf_task)
+            # Multi-Agent Coordination: Delegate to Subagents concurrently
+            sec_task = asyncio.create_task(self.security_auditor.audit_security_posture(sanitized_prompt))
+            tf_task = asyncio.create_task(self.tf_validator.validate_hcl("gcp-workload"))
+            sec_review, tf_review = await asyncio.gather(sec_task, tf_task)
 
-        yield {
-            "type": "thought",
-            "content": "Coordinated with SecurityAuditorSubagent and TerraformValidatorSubagent."
-        }
+            yield {
+                "type": "thought",
+                "content": "Coordinated with SecurityAuditorSubagent and TerraformValidatorSubagent."
+            }
+
 
         # Step 3: AGY SDK Agent Execution & Output Synthesis
         generated_text = None

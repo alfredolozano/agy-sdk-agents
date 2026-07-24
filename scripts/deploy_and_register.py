@@ -48,7 +48,7 @@ def main():
             f"--project={PROJECT_ID} "
             f"--region={REGION} "
             f"--allow-unauthenticated "
-            f"--set-env-vars=GCP_PROJECT={PROJECT_ID} "
+            f"--set-env-vars=GCP_PROJECT={PROJECT_ID},GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY=true,OTEL_SEMCONV_STABILITY_OPT_IN=gen_ai_latest_experimental,OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT=EVENT_ONLY,OTEL_SERVICE_NAME={SERVICE_NAME} "
             f"--quiet"
         )
         run_cmd(deploy_cmd)

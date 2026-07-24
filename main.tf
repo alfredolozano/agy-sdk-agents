@@ -53,6 +53,23 @@ resource "google_cloud_run_v2_service" "agent_service" {
         name  = "GCP_LOCATION"
         value = "global"
       }
+      env {
+        name  = "GOOGLE_CLOUD_AGENT_ENGINE_ENABLE_TELEMETRY"
+        value = "true"
+      }
+      env {
+        name  = "OTEL_SEMCONV_STABILITY_OPT_IN"
+        value = "gen_ai_latest_experimental"
+      }
+      env {
+        name  = "OTEL_INSTRUMENTATION_GENAI_CAPTURE_MESSAGE_CONTENT"
+        value = "EVENT_ONLY"
+      }
+      env {
+        name  = "OTEL_SERVICE_NAME"
+        value = var.service_name
+      }
+
     }
   }
 }

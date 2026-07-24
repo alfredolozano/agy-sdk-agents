@@ -1,22 +1,29 @@
-"""Observability module providing Structured JSON logging, PII Redaction, and OpenTelemetry Distributed Tracing."""
+"""Observability module providing Structured JSON logging, PII Redaction, and Cloud Trace OpenTelemetry Exporters for Agent Platform."""
 
 import os
 import re
 import json
 import time
 import logging
-from typing import Any, Dict, Optional, Callable
+from typing import Any, Dict, Optional
 from contextlib import contextmanager
 
-# OpenTelemetry API & SDK Integration
+# OpenTelemetry API & SDK Integration with Google Cloud Trace
 try:
     from opentelemetry import trace
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export import BatchSpanProcessor, ConsoleSpanExporter
 
     provider = TracerProvider()
-    processor = BatchSpanProcessor(ConsoleSpanExporter())
-    provider.add_span_processor(processor)
+    
+    # Check if Cloud Trace Exporter is available for Google Cloud Observability
+    try:
+        from opentelemetry.exporter.cloud_trace import CloudTraceSpanExporter
+        cloud_exporter = CloudTraceSpanExporter()
+        provider.add_span_processor(BatchSpanProcessor(cloud_exporter))
+    except Exception:
+        provider.add_span_processor(BatchSpanProcessor(ConsoleSpanExporter()))
+
     trace.set_tracer_provider(provider)
     tracer = trace.get_tracer("gcp_architect_agent")
     OTEL_AVAILABLE = True
@@ -25,7 +32,6 @@ except ImportError:
     OTEL_AVAILABLE = False
 
 
-# Lightweight Span Context Manager if OpenTelemetry package is missing or native
 class DummySpan:
     def __enter__(self):
         return self
@@ -38,7 +44,7 @@ class DummySpan:
 
 @contextmanager
 def start_trace_span(name: str, attributes: Optional[Dict[str, Any]] = None):
-    """Starts a distributed tracing span using OpenTelemetry."""
+    """Starts an OpenTelemetry distributed tracing span exported to Google Cloud Trace."""
     if OTEL_AVAILABLE and tracer is not None:
         with tracer.start_as_current_span(name) as span:
             if attributes:

@@ -24,18 +24,36 @@ When asked to design or review a GCP architecture, you MUST provide:
 - List every GCP component used (e.g., Cloud Run v2, Vertex AI Search/Matching Engine, Cloud Spanner, Cloud Armor, VPC Service Controls, Cloud KMS).
 - Detail traffic management (Global External HTTP(S) Load Balancer -> Cloud Armor WAF -> Serverless VPC Access Connector / Private Service Connect -> Backend Services).
 
-### 3. Interactive Mermaid Diagram
-Always provide a valid, beautifully structured Mermaid `graph TD` or `architecture` diagram inside a ` ```mermaid ` code block.
-Example:
-```mermaid
-graph TD
-    Client["Client / Mobile App"] --> CloudArmor["Cloud Armor WAF"]
-    CloudArmor --> GXLB["Global External L7 LB"]
-    GXLB --> CloudRun["Cloud Run (Microservices v2)"]
-    CloudRun --> PSC["Private Service Connect"]
-    PSC --> Spanner["Cloud Spanner (Multi-Region)"]
-    PSC --> VertexAI["Vertex AI Search & RAG Engine"]
+### 3. ASCII / Unicode Architecture Topology Map
+Always provide a clean, monospaced ASCII/Unicode text diagram (inside a ` ```text ` code block) illustrating the request flow and service layout:
+
+```text
++-------------------------------------------------------------------------+
+|                        Internet / Client Traffic                        |
++-------------------------------------------------------------------------+
+                                     │
+                                     ▼
++-------------------------------------------------------------------------+
+|                Cloud Armor WAF (OWASP Top 10 + DDoS)                    |
++-------------------------------------------------------------------------+
+                                     │
+                                     ▼
++-------------------------------------------------------------------------+
+|             Global External HTTP(S) L7 Load Balancer                    |
++-------------------------------------------------------------------------+
+          │                                              │
+          ▼ (Region 1: us-central1)                      ▼ (Region 2: us-east4)
++------------------------------------+        +------------------------------------+
+|  Cloud Run v2 (Microservices)      |        |  Cloud Run v2 (Microservices)      |
++------------------------------------+        +------------------------------------+
+          │ (VPC Access / PSC)                           │ (VPC Access / PSC)
+          └──────────────────────────┬───────────────────┘
+                                     ▼
++-------------------------------------------------------------------------+
+|            Cloud Spanner Multi-Region DB (99.999% SLA)                  |
++-------------------------------------------------------------------------+
 ```
+
 
 ### 4. Non-Negotiable Security & Compliance Guardrails
 - **Identity & Access**: Workload Identity Federation, Service Account least privilege.

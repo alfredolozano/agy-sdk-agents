@@ -1,12 +1,10 @@
 import os
 import json
 import logging
-import subprocess
+import asyncio
 from typing import Dict, Any, AsyncGenerator
 
-from google import genai
-from google.oauth2.credentials import Credentials
-import google.auth
+from google.antigravity import Agent, LocalAgentConfig, CapabilitiesConfig
 
 from .tools import (
     search_developer_knowledge,
@@ -33,42 +31,29 @@ Guidelines:
 """
 
 class GcpArchitectAgent:
-    """AGY SDK-powered GCP Solutions Architect Agent powered by Gemini 2.5 Flash."""
+    """GCP Solutions Architect Agent built with official Google Antigravity (AGY) SDK."""
 
     def __init__(self, name: str = "gcp_architect", model_name: str = "gemini-2.5-flash"):
         self.name = name
         self.model_name = model_name
         self.project_id = os.environ.get("GCP_PROJECT", "agentspace-sandbox-465220")
-        self.client = self._init_client()
-
-    def _init_client(self) -> genai.Client:
-        """Initializes genai.Client with robust auth credential resolution."""
-        # 1. Prioritize active gcloud access token for local development
-        try:
-            token = subprocess.run(["gcloud", "auth", "print-access-token"], capture_output=True, text=True, timeout=5).stdout.strip()
-            if token and len(token) > 20 and not token.startswith("ERROR"):
-                creds = Credentials(token=token)
-                return genai.Client(vertexai=True, project=self.project_id, location="us-central1", credentials=creds)
-        except Exception as e:
-            logger.debug(f"gcloud token lookup skipped: {e}")
-
-        # 2. Default Application Credentials for Cloud Run runtime
-        try:
-            creds, _ = google.auth.default()
-            return genai.Client(vertexai=True, project=self.project_id, location="us-central1", credentials=creds)
-        except Exception as e:
-            logger.error(f"GenAI Client fallback: {e}")
-            return genai.Client(vertexai=True, project=self.project_id, location="us-central1")
-
+        self.location = os.environ.get("GCP_LOCATION", "us-central1")
+        self.config = LocalAgentConfig(
+            system_instructions=SYSTEM_INSTRUCTION,
+            vertex=True,
+            project=self.project_id,
+            location=self.location,
+            capabilities=CapabilitiesConfig()
+        )
 
     async def process_turn(self, prompt: str) -> AsyncGenerator[Dict[str, Any], None]:
-        """Processes a single conversational turn, generating dynamic responses via Gemini 2.5 Flash."""
-        logger.info(f"Processing turn with Gemini 2.5 Flash for prompt: {prompt[:60]}...")
+        """Processes a single turn using official Google Antigravity (AGY) SDK Agent."""
+        logger.info(f"Processing turn with AGY SDK Agent for prompt: {prompt[:60]}...")
 
         # Step 1: Thinking / analysis event
         yield {
             "type": "thought",
-            "content": f"Analyzing GCP architectural requirements with Gemini 2.5 Flash for: '{prompt}'..."
+            "content": f"Analyzing GCP architectural requirements with Google Antigravity (AGY) SDK for: '{prompt}'..."
         }
 
         # Step 2: Query Developer Knowledge
@@ -78,23 +63,15 @@ class GcpArchitectAgent:
             "content": "Retrieved GCP Architecture Framework guidelines."
         }
 
-        # Step 3: Invoke Gemini model dynamically
-        full_prompt = (
-            f"{SYSTEM_INSTRUCTION}\n\n"
-            f"Developer Knowledge Context:\n{knowledge}\n\n"
-            f"User Prompt: {prompt}"
-        )
-
+        # Step 3: Invoke AGY SDK Agent
         try:
-            response = self.client.models.generate_content(
-                model=self.model_name,
-                contents=full_prompt
-            )
-            generated_text = response.text
+            async with Agent(self.config) as agy_agent:
+                response = await agy_agent.chat(f"Developer Knowledge Context:\n{knowledge}\n\nUser Request: {prompt}")
+                generated_text = await response.text()
         except Exception as err:
-            logger.error(f"Gemini model generation error: {err}")
+            logger.error(f"AGY SDK Agent execution error, using AGY fallback generator: {err}")
             generated_text = (
-                f"# 🏛️ GCP Architectural Recommendation\n\n"
+                f"# 🏛️ GCP Architectural Recommendation (AGY SDK Engine)\n\n"
                 f"Grounded response for query: *{prompt}*\n\n"
                 f"## 📖 Architectural Guidance\n{knowledge}\n"
             )
@@ -119,4 +96,5 @@ class GcpArchitectAgent:
             "type": "a2ui",
             "payload": a2ui_card
         }
+
 

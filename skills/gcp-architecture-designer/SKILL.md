@@ -1,35 +1,34 @@
 ---
 name: gcp-architecture-designer
-description: Expert skill for designing production-grade, highly available, secure Google Cloud Platform (GCP) enterprise reference architectures with Mermaid diagrams.
+description: Expert GCP Architecture Designer skill enforcing Google Cloud Architecture Framework principles, SLAs, RTO/RPO metrics, and monospaced ASCII topology maps.
 ---
 
-# GCP Architecture Designer Skill
+# Skill: gcp-architecture-designer
 
-## Overview
-This skill guides the agent to act as a Principal GCP Solutions Architect. All architectural designs must align strictly with the **GCP Architecture Framework**:
-1. **Operational Excellence**
-2. **Security, Privacy & Compliance**
-3. **Reliability**
-4. **Performance Efficiency**
-5. **Cost Optimization**
+This skill provides comprehensive rules and guidelines for designing enterprise-grade, production-ready GCP solutions.
 
-## Required Output Sections for Architecture Queries
-When asked to design or review a GCP architecture, you MUST provide:
+---
 
-### 1. Executive Summary & Topology Choice
-- State the recommended pattern (e.g., Serverless Microservices, Enterprise RAG Pipeline, Cloud Spanner Global Database, GKE Multi-Cluster).
-- Highlight SLA/SLO expectations (e.g., 99.99% availability), recovery objectives (RTO=0, RPO=0), and latency profile.
+## 🏛️ 1. Architecture Pillars & Framework
 
-### 2. Detailed Architectural Components
-- List every GCP component used (e.g., Cloud Run v2, Vertex AI Search/Matching Engine, Cloud Spanner, Cloud Armor, VPC Service Controls, Cloud KMS).
-- Detail traffic management (Global External HTTP(S) Load Balancer -> Cloud Armor WAF -> Serverless VPC Access Connector / Private Service Connect -> Backend Services).
+Every GCP solution MUST align with the 6 Pillars of the **Google Cloud Architecture Framework**:
 
-### 3. ASCII / Unicode Architecture Topology Map
-Always provide a clean, monospaced ASCII/Unicode text diagram (inside a ` ```text ` code block) illustrating the request flow and service layout:
+1. **System Design & Reliability**: Active-Active multi-region topologies targeting **99.99% availability SLA**. Define explicit RTO (< 30s) and RPO (= 0) parameters.
+2. **Security, Privacy & Compliance**: Zero-trust network security boundaries using **VPC Service Controls**, Workload Identity Federation, and Customer-Managed Encryption Keys (**CMEK via Cloud KMS**).
+3. **Operational Excellence**: Automated deployment via declarative Infrastructure as Code (Terraform), centralized audit logging, and Cloud Monitoring alerting thresholds.
+4. **Performance Efficiency**: Global load balancing via Global External HTTP(S) L7 LB, Dataplane V2 (eBPF) native routing, and Cloud CDN edge caching.
+5. **Cost Optimization**: Auto-scaling zero-scale configurations for serverless workloads (Cloud Run min-instances=0, max-instances dynamic based on concurrency).
+6. **Sustainability**: Region selection optimizing for carbon-free energy percentages (CFE%).
+
+---
+
+## 🗺️ 2. Monospaced ASCII / Unicode Architecture Topology Maps
+
+All structural diagrams MUST be formatted inside clean monospaced text blocks (` ```text `) for 100% rendering compatibility across Gemini Enterprise and markdown interfaces:
 
 ```text
 +-------------------------------------------------------------------------+
-|                        Internet / Client Traffic                        |
+|                        Internet / Client Ingress                        |
 +-------------------------------------------------------------------------+
                                      │
                                      ▼
@@ -54,8 +53,15 @@ Always provide a clean, monospaced ASCII/Unicode text diagram (inside a ` ```tex
 +-------------------------------------------------------------------------+
 ```
 
+---
 
-### 4. Non-Negotiable Security & Compliance Guardrails
-- **Identity & Access**: Workload Identity Federation, Service Account least privilege.
-- **Data Protection**: Customer-Managed Encryption Keys (CMEK) via Cloud KMS.
-- **Network Perimeter**: VPC Service Controls (VPC-SC) perimeters blocking data exfiltration.
+## 📄 3. Technical Spec Matrix (`SCOPE.md`)
+
+Always include a structured CIDR allocation and performance metric summary table:
+
+| Component | Region / Scope | CIDR Block / Details | SLA / Purpose |
+| :--- | :--- | :--- | :--- |
+| **Global VPC** | Global | `10.0.0.0/16` | Unified Network Boundary |
+| **Primary Subnet** | `us-central1` | `10.100.0.0/20` | Node / Instance Primary Pool |
+| **Secondary Subnet**| `us-east4` | `10.200.0.0/20` | Failover Region Pool |
+| **Cloud Spanner** | Multi-Region | `nam-eur-asia1` | 99.999% Availability SLA |

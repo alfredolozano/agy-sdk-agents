@@ -19,7 +19,7 @@ def test_agent_card():
     assert response.status_code == 200
     data = response.json()
     assert data["name"] == "Principal GCP Solutions Architect"
-    assert data["protocolVersion"] == "0.3"
+    assert data["protocolVersion"] == "0.3.0"
     assert len(data["skills"]) >= 3
     print("✅ Agent Card test passed!")
 
